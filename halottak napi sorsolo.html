@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Halottak Napi Diák Sorsoló</title>
+  <style>
+    :root{
+      --bg:#2d0f0f;
+      --accent:#ff7f50;
+      --accent2:#ffcc00;
+      --accent3:#8b0000;
+      --text:#fffaf0;
+      font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      line-height:1.4
+    }
+    body{max-width:980px;margin:28px auto;padding:18px;background:var(--bg) url('https://upload.wikimedia.org/wikipedia/commons/2/2b/Dia_de_muertos_altar.jpg') center/cover fixed;color:var(--text);overflow-x:hidden;}
+    h1{font-size:1.8rem;margin-bottom:10px;text-align:center;color:var(--accent2);text-shadow:0 0 6px #000;animation:flicker 2s infinite alternate;}
+    @keyframes flicker {0%,18%,22%,25%,53%,57%,100%{opacity:1;}20%,24%,55%{opacity:0.6;}}
+    .candle {position: fixed; bottom: 10px; width: 8px; height: 30px; background: var(--accent2); border-radius: 3px; animation: flicker 1.5s infinite alternate;}
+    .flame {position: absolute; top: -10px; left: 1px; width: 6px; height: 10px; background: radial-gradient(ellipse at center, #ff0 0%, #f00 80%); border-radius: 50%; animation: flameMove 0.8s infinite alternate ease-in-out;}
+    @keyframes flameMove {from {transform: translateY(0);} to {transform: translateY(-2px) scale(1.1);} }
+    .container{background:rgba(0,0,0,0.65);padding:20px;border-radius:16px;box-shadow:0 0 20px rgba(255,128,0,0.4);}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    textarea{width:100%;height:240px;padding:12px;resize:vertical;border-radius:10px;border:none;background:#331414;color:var(--text);}
+    label{font-weight:600;font-size:0.95rem;color:var(--accent2)}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    button{padding:8px 10px;border-radius:8px;border:1px solid var(--accent2);background:#441111;color:var(--text);cursor:pointer;transition:0.2s}
+    button:hover{background:var(--accent3);}
+    button.primary{background:var(--accent);border:none;color:#000;font-weight:600}
+    .results{padding:12px;border:2px dashed var(--accent2);border-radius:8px;background:rgba(0,0,0,0.5)}
+    .list{list-style:none;padding:0;margin:0}
+    .list li{padding:6px 8px;border-radius:6px;margin:6px 0;border:1px solid #444;background:#1a0000}
+    .highlight{background:var(--accent3);border-color:var(--accent2);}
+    .group{padding:8px;border-radius:8px;border:1px solid var(--accent);background:#3b1515;margin-bottom:12px}
+    .small{font-size:0.85rem;color:#f5deb3}
+    input[type=number]{width:110px;padding:6px;background:#331414;color:var(--text);border:none;border-radius:8px}
+    hr{border-color:#773333}
+    @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <h1>💀 Halottak Napi Diák Sorsoló 💀</h1>
+  <div class="container">
+    <p class="small">Add meg a diákok neveit (egy sor / név), majd használd a sorsolást, csoportosítást vagy keverést a halottak napi szerencse jegyében 🎉</p>
+    <div class="grid">
+      <div>
+        <label for="names">🕯️ Diákok listája</label>
+        <textarea id="names" placeholder="Pl.:\nJános Kovács\nAnna Szabó\n...">János Kovács
+Anna Szabó
+Bence Tóth
+Eszter Nagy
+Kata Varga
+Máté Horváth
+Lili Balogh
+Gábor Kiss
+Nóra Molnár
+Dani Farkas</textarea>
+
+        <div class="controls">
+          <button id="shuffleBtn" class="primary">🎲 Véletlenszerű sorrend</button>
+          <button id="drawBtn">💀 Kihúz egyet</button>
+          <button id="copyBtn">📋 Másolás</button>
+          <button id="clearBtn">🧹 Törlés</button>
+        </div>
+
+        <hr style="margin:12px 0">
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <div>
+            <label for="groupsNum">🎭 Csoportok száma</label><br>
+            <input type="number" id="groupsNum" min="1" value="3">
+          </div>
+          <div>
+            <label for="groupSize">🎴 Csoportméret</label><br>
+            <input type="number" id="groupSize" min="1" placeholder="pl. 3">
+          </div>
+          <div style="align-self:end">
+            <button id="makeGroupsBtn">🕯️ Csoportosít</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="results">
+          <h3 style="margin-top:0;color:var(--accent2)">Eredmények</h3>
+          <div id="drawResult" class="small" style="margin-bottom:8px">Kihúzott: —</div>
+          <div id="listContainer">
+            <h4 class="small" style="margin:6px 0;color:var(--accent)">Sorrend</h4>
+            <ul id="studentsList" class="list"></ul>
+          </div>
+          <div id="groupsContainer" style="margin-top:12px"></div>
+        </div>
+
+        <div style="margin-top:12px" class="small">Gyors gombok:</div>
+        <div class="controls" style="margin-top:6px">
+          <button id="shuffleAndGroup">🎭 Keverés + csoportosítás</button>
+          <button id="shuffleAndDraw">🎲 Keverés + húzás</button>
+          <button id="exportBtn">📜 Exportálás .txt</button>
+          <button id="musicBtn">🎶 Zene be / ki</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Láng animációk -->
+  <div id="candles"></div>
+
+  <!-- Zene -->
+  <audio id="music" loop>
+    <source src="https://upload.wikimedia.org/wikipedia/commons/6/6f/Mexican_Folk_Song_-_La_Llorona.ogg" type="audio/ogg">
+  </audio>
+
+  <script>
+    // Dinamikus gyertyák generálása
+    for(let i=0;i<6;i++){
+      const c=document.createElement('div');c.className='candle';c.style.left=(10+i*150)+'px';
+      const f=document.createElement('div');f.className='flame';c.appendChild(f);
+      document.getElementById('candles').appendChild(c);
+    }
+
+    // Zene kezelése
+    const music=document.getElementById('music');
+    let musicPlaying=false;
+    document.getElementById('musicBtn').onclick=()=>{
+      if(!musicPlaying){music.play();musicPlaying=true;alert('🎶 Zene bekapcsolva!');}
+      else{music.pause();musicPlaying=false;alert('🔇 Zene kikapcsolva.');}
+    };
+
+    function getNames(){return document.getElementById('names').value.split('\n').map(s=>s.trim()).filter(Boolean)}
+    function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a}
+    function displayList(arr){const ul=document.getElementById('studentsList');ul.innerHTML='';arr.forEach((n,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+n;ul.appendChild(li)})}
+    function displayGroups(groups){const c=document.getElementById('groupsContainer');c.innerHTML='';groups.forEach((g,i)=>{const d=document.createElement('div');d.className='group';const t=document.createElement('div');t.innerHTML='<strong>🕯️ Csoport '+(i+1)+'</strong> <span class="small">('+g.length+' fő)</span>';d.appendChild(t);const ul=document.createElement('ul');ul.className='list';g.forEach(n=>{const li=document.createElement('li');li.textContent=n;ul.appendChild(li)});d.appendChild(ul);c.appendChild(d)})}
+    document.getElementById('shuffleBtn').onclick=()=>{const n=getNames();if(!n.length)return alert('Adj meg legalább 1 nevet!');const s=shuffleArray([...n]);displayList(s);document.getElementById('groupsContainer').innerHTML='';document.getElementById('drawResult').textContent='Kihúzott: —';}
+    document.getElementById('drawBtn').onclick=()=>{const n=getNames();if(!n.length)return alert('Adj meg legalább 1 nevet!');const pick=n[Math.floor(Math.random()*n.length)];document.getElementById('drawResult').textContent='Kihúzott: '+pick+' 🎉';document.querySelectorAll('#studentsList li').forEach(li=>li.classList.toggle('highlight',li.textContent.includes(pick)))}
+    document.getElementById('makeGroupsBtn').onclick=()=>{const n=getNames();if(!n.length)return alert('Adj meg legalább 1 nevet!');let arr=shuffleArray([...n]);const size=parseInt(document.getElementById('groupSize').value);const num=parseInt(document.getElementById('groupsNum').value)||1;let groups=[];if(size&&size>0){for(let i=0;i<arr.length;i+=size){groups.push(arr.slice(i,i+size))}}else{groups=Array.from({length:num},()=>[]);arr.forEach((name,i)=>groups[i%num].push(name));groups=groups.filter(g=>g.length>0);}displayGroups(groups);displayList(arr);document.getElementById('drawResult').textContent='Kihúzott: —';}
+    document.getElementById('shuffleAndGroup').onclick=()=>{document.getElementById('shuffleBtn').click();setTimeout(()=>document.getElementById('makeGroupsBtn').click(),100)}
+    document.getElementById('shuffleAndDraw').onclick=()=>{document.getElementById('shuffleBtn').click();setTimeout(()=>document.getElementById('drawBtn').click(),100)}
+    document.getElementById('exportBtn').onclick=()=>{const n=getNames();if(!n.length)return alert('Adj meg legalább 1 nevet!');const blob=new Blob([n.join('\n')],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='diakok.txt';a.click();URL.revokeObjectURL(a.href)}
+  </script>
+</body>
+</html>
